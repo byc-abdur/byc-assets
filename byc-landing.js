@@ -277,7 +277,7 @@ function bycGuard(fn,where){ return function(){ try{ return fn.apply(this,argume
   var ARROW='<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
   $$('.opts').forEach(function(g){var k=g.getAttribute('data-key');
     Q[k].forEach(function(o){var b=document.createElement('button');b.type='button';b.className='opt';b.setAttribute('aria-pressed','false');b.innerHTML='<i class="rad" aria-hidden="true"></i><span>'+esc(o[0])+'</span>';
-      b.addEventListener('click',bycGuard(function(){A[k]=o;g.querySelectorAll('.opt').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false');});
+      b.addEventListener('click',bycGuard(function(){A[k]=o;try{if(!window.__bycFormStart&&window.gtag){window.__bycFormStart=1;window.gtag('event','form_start',{form_name:'application'});}}catch(e){}g.querySelectorAll('.opt').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false');});
         setTimeout(bycGuard(function(){ go(step+1); },'next step'),reduce?0:180);},'answer click'));
       g.appendChild(b);});});
 
