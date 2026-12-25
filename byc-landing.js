@@ -279,6 +279,13 @@ function bycGuard(fn,where){ return function(){ try{ return fn.apply(this,argume
     invest:[['Under $1,500'],['$1,500 to $3,500'],['$3,500 to $5,000'],['$5,000 or more']]
   };
   var STEPS=9, MULTI={blockers:[]};
+  /* Campaign tags from the link the visitor arrived on (utm_...). Kept for this visit only. */
+  var UTM=(function(){var keys=['utm_source','utm_medium','utm_campaign','utm_content','utm_term'],o={},got=false,p=null;
+    try{p=new URLSearchParams(location.search);}catch(e){}
+    keys.forEach(function(k){var v=p&&p.get(k); if(v){o[k]=String(v).replace(/[^\w\-. ]/g,'').slice(0,80); if(o[k]) got=true;}});
+    try{ if(got) sessionStorage.setItem('byc_utm',JSON.stringify(o)); else o=JSON.parse(sessionStorage.getItem('byc_utm')||'{}')||{}; }catch(e){}
+    return o;})();
+  function linkTags(){var t=[]; ['source','medium','content','term'].forEach(function(k){if(UTM['utm_'+k]) t.push(k+'='+UTM['utm_'+k]);}); return t.join(', ');}
   var NO=S.notAFit||[], A={}, step=1, CAL=S.calendly||'https://calendly.com/byc-/discovery', lead={};
   var ARROW='<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
   $$('.opts').forEach(function(g){var k=g.getAttribute('data-key');
@@ -317,7 +324,7 @@ function bycGuard(fn,where){ return function(){ try{ return fn.apply(this,argume
   function log(status,extra){
     try{ if(S.logUrl){
       var a=function(k){return (A[k]||[])[0]||'';};
-      var d={time:new Date().toISOString(),status:status,situation:a('situation'),experience:a('experience'),looking:a('looking'),blockers:a('blockers'),urgency:a('urgency'),income:a('income'),expectedIncome:a('expected'),invest:a('invest')};
+      var d={time:new Date().toISOString(),status:status,situation:a('situation'),experience:a('experience'),looking:a('looking'),blockers:a('blockers'),urgency:a('urgency'),income:a('income'),expectedIncome:a('expected'),invest:a('invest'),campaign:UTM.utm_campaign||'',linkTags:linkTags()};
       for(var k in (extra||{})) d[k]=extra[k];
       fetch(S.logUrl,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)}).catch(function(){}); } }
     catch(e){ try{window.__bycReport&&window.__bycReport('Lead save failed: '+((e&&e.stack)||e),'log');}catch(x){} }
@@ -355,8 +362,10 @@ function bycGuard(fn,where){ return function(){ try{ return fn.apply(this,argume
     if(reason){
       noFit(reason,lead); return; }
     log('Qualified',lead);
-    var q=['hide_gdpr_banner=1','utm_source=website','utm_medium=application',
-      'name='+encodeURIComponent(lead.name),'email='+encodeURIComponent(lead.email)];
+    var q=['hide_gdpr_banner=1','utm_source='+encodeURIComponent(UTM.utm_source||'website'),'utm_medium='+encodeURIComponent(UTM.utm_medium||'application')];
+    ['utm_campaign','utm_content','utm_term'].forEach(function(k){if(UTM[k]) q.push(k+'='+encodeURIComponent(UTM[k]));});
+    q.push(
+      'name='+encodeURIComponent(lead.name),'email='+encodeURIComponent(lead.email));
     var base=CAL+(CAL.indexOf('?')>-1?'&':'?')+q.join('&');
     var embed=base+'&embed_type=Inline&hide_event_type_details=1&embed_domain='+encodeURIComponent(location.hostname||'buildyourcareer.eu');
     calLoaded=false; $('#cal').classList.remove('on'); $('#cal').hidden=false; $('#cal-fallback').hidden=true;
